@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulator Biaya Pendidikan Masa Depan</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --gold: #f5c842;
+    --gold2: #e8a020;
+    --teal: #00d4aa;
+    --purple: #a855f7;
+    --text: #f0ede8;
+    --muted: #888899;
+    --border: rgba(245,200,66,0.15);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(168,85,247,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 80% 80%, rgba(0,212,170,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 60% at 60% 30%, rgba(245,200,66,0.05) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+  .container { max-width: 680px; margin: 0 auto; padding: 24px 20px 60px; position: relative; z-index: 1; }
+
+  .header { text-align: center; padding: 36px 0 32px; animation: fadeDown 0.7s ease both; }
+  .header-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(245,200,66,0.1); border: 1px solid rgba(245,200,66,0.3); border-radius: 100px; padding: 6px 16px; font-size: 12px; font-weight: 600; color: var(--gold); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 20px; }
+  .header-badge::before { content: '📚'; font-size: 14px; }
+  h1 { font-family: 'Clash Display', sans-serif; font-size: clamp(28px, 7vw, 44px); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; background: linear-gradient(135deg, #f5c842 0%, #e8a020 40%, #f0ede8 80%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 12px; }
+  .header p { color: var(--muted); font-size: 14px; line-height: 1.6; max-width: 420px; margin: 0 auto 14px; }
+  .created-by { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
+  .created-by strong { color: var(--gold); font-weight: 700; font-family: 'Clash Display', sans-serif; letter-spacing: 0.14em; font-size: 13px; }
+
+  .jenjang-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 24px; margin-bottom: 16px; animation: fadeUp 0.7s 0.1s ease both; }
+  .jenjang-title { font-family: 'Clash Display', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .jenjang-title::before { content: ''; width: 3px; height: 16px; background: var(--gold); border-radius: 2px; display: inline-block; }
+  .jenjang-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .jenjang-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); background: var(--surface2); cursor: pointer; transition: all 0.2s; font-family: 'Plus Jakarta Sans', sans-serif; }
+  .jenjang-btn:hover { border-color: rgba(245,200,66,0.3); background: rgba(245,200,66,0.05); }
+  .jenjang-btn.active { border-color: var(--gold); background: rgba(245,200,66,0.12); box-shadow: 0 0 16px rgba(245,200,66,0.15); }
+  .jenjang-btn .j-icon { font-size: 20px; line-height: 1; }
+  .jenjang-btn .j-label { font-size: 11px; font-weight: 600; color: var(--muted); text-align: center; line-height: 1.3; }
+  .jenjang-btn.active .j-label { color: var(--gold); }
+  .jenjang-btn .j-years { font-size: 10px; color: rgba(136,136,153,0.6); }
+
+  .ref-banner { background: linear-gradient(135deg, rgba(245,200,66,0.08), rgba(168,85,247,0.08)); border: 1px solid rgba(245,200,66,0.2); border-radius: 16px; padding: 16px 20px; display: flex; gap: 16px; align-items: flex-start; margin-bottom: 16px; animation: fadeUp 0.7s 0.2s ease both; }
+  .ref-icon { width: 44px; height: 44px; background: rgba(245,200,66,0.15); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+  .ref-text { font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+  .ref-text strong { color: var(--gold); font-weight: 600; }
+  .ref-inflasi { color: #ff9e6d !important; font-weight: 600; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 28px 24px; margin-bottom: 16px; animation: fadeUp 0.7s ease both; }
+  .card-title { font-family: 'Clash Display', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+  .card-title::before { content: ''; width: 3px; height: 16px; background: var(--gold); border-radius: 2px; display: inline-block; }
+
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .input-group { display: flex; flex-direction: column; gap: 8px; }
+  .input-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0.04em; }
+  .label-hint { font-size: 10.5px; color: var(--teal); font-weight: 600; display: block; margin-top: 2px; }
+  .input-wrap { position: relative; }
+  .input-prefix { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--muted); font-weight: 500; pointer-events: none; }
+  .input-suffix { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--muted); pointer-events: none; }
+  input[type="number"] { width: 100%; background: var(--surface2); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; color: var(--text); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 500; transition: border-color 0.2s, box-shadow 0.2s; outline: none; appearance: none; -moz-appearance: textfield; padding: 12px 14px; height: 48px; }
+  input[type="number"].has-prefix { padding-left: 32px; }
+  input[type="number"].has-suffix { padding-right: 56px; }
+  input[type="number"]:focus { border-color: rgba(245,200,66,0.5); box-shadow: 0 0 0 3px rgba(245,200,66,0.08); }
+  input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .duration-info { background: rgba(0,212,170,0.06); border: 1px solid rgba(0,212,170,0.2); border-radius: 10px; padding: 10px 14px; font-size: 12px; color: var(--teal); display: flex; align-items: center; gap: 8px; line-height: 1.5; }
+  .duration-info strong { color: var(--teal); }
+
+  .range-group { grid-column: 1 / -1; }
+  .range-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .range-label-wrap { display: flex; flex-direction: column; gap: 2px; }
+  .range-value { background: rgba(245,200,66,0.15); color: var(--gold); font-weight: 700; font-size: 15px; padding: 2px 10px; border-radius: 8px; min-width: 52px; text-align: center; white-space: nowrap; }
+  input[type="range"] { -webkit-appearance: none; width: 100%; height: 6px; background: var(--surface2); border: none; border-radius: 100px; cursor: pointer; padding: 0; outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--gold2)); cursor: pointer; box-shadow: 0 0 12px rgba(245,200,66,0.5); transition: transform 0.15s; }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--gold2)); cursor: pointer; border: none; }
+  .range-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 6px; }
+  .range-safe { color: var(--teal); font-weight: 700; }
+  .display-format { font-size: 11px; color: rgba(245,200,66,0.6); margin-top: 3px; min-height: 16px; }
+
+  .btn-calc { width: 100%; padding: 16px; background: linear-gradient(135deg, var(--gold) 0%, var(--gold2) 100%); border: none; border-radius: 16px; color: #0a0a0f; font-family: 'Clash Display', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s; box-shadow: 0 4px 30px rgba(245,200,66,0.3); animation: fadeUp 0.7s 0.3s ease both; }
+  .btn-calc:hover { transform: translateY(-2px); box-shadow: 0 8px 40px rgba(245,200,66,0.45); }
+  .btn-calc:active { transform: translateY(0); }
+
+  .results { display: none; animation: fadeUp 0.5s ease both; }
+  .results.visible { display: block; }
+  .results-header { text-align: center; padding: 32px 0 20px; }
+  .results-header h2 { font-family: 'Clash Display', sans-serif; font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .results-header p { font-size: 13px; color: var(--muted); }
+  .result-jenjang-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(245,200,66,0.12); border: 1px solid rgba(245,200,66,0.3); border-radius: 100px; padding: 6px 16px; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--gold); }
+
+  .result-main { background: linear-gradient(135deg, rgba(245,200,66,0.12), rgba(232,160,32,0.06)); border: 1px solid rgba(245,200,66,0.3); border-radius: 24px; padding: 28px 24px; text-align: center; margin-bottom: 16px; position: relative; overflow: hidden; }
+  .result-main::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(ellipse at center, rgba(245,200,66,0.05) 0%, transparent 60%); pointer-events: none; }
+  .result-label { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .result-amount { font-family: 'Clash Display', sans-serif; font-size: clamp(26px, 7vw, 44px); font-weight: 700; background: linear-gradient(135deg, #f5c842, #e8a020); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; margin-bottom: 4px; }
+
+  .kenaikan-detail { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 16px 0 8px; }
+  .kenaikan-arrow { display: flex; align-items: center; font-size: 20px; color: var(--gold); padding: 0 2px; }
+  .kenaikan-pill { background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 10px 14px; min-width: 128px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .kenaikan-pill.future { border-color: rgba(245,200,66,0.3); }
+  .pill-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .pill-val-rp { font-size: 13px; font-weight: 700; color: var(--gold); }
+  .pill-val-usd { font-size: 11px; font-weight: 600; color: var(--teal); }
+  .pill-pct { font-size: 11px; color: #ff9e6d; font-weight: 700; }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px 16px; }
+  .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .stat-value { font-family: 'Clash Display', sans-serif; font-size: 17px; font-weight: 700; color: var(--text); word-break: break-word; }
+  .stat-value.teal { color: var(--teal); }
+  .stat-value.purple { color: var(--purple); }
+  .stat-value.orange { color: #ff9e6d; }
+  .stat-pct { font-size: 12px; font-weight: 700; color: #ff9e6d; margin-top: 4px; }
+
+  .timeline-card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 24px; margin-bottom: 16px; }
+  .timeline-title { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+  .timeline-bar { display: flex; gap: 3px; align-items: flex-end; height: 80px; margin-bottom: 8px; }
+  .bar-item { flex: 1; background: linear-gradient(to top, rgba(245,200,66,0.6), rgba(245,200,66,0.15)); border-radius: 4px 4px 0 0; transition: opacity 0.2s; cursor: pointer; }
+  .bar-item:hover { opacity: 0.75; }
+  .bar-item.current { background: linear-gradient(to top, var(--teal), rgba(0,212,170,0.2)); }
+  .bar-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+
+  .saving-card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 24px; margin-bottom: 16px; }
+  .saving-section-title { font-family: 'Clash Display', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .saving-section-title.teal { color: var(--teal); }
+  .saving-section-title.purple { color: var(--purple); }
+  .saving-section-sub { font-size: 11.5px; color: var(--muted); margin-bottom: 14px; line-height: 1.55; }
+  .saving-divider { border: none; border-top: 1px solid rgba(255,255,255,0.07); margin: 20px 0; }
+  .saving-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; gap: 10px; }
+  .saving-row:last-child { border-bottom: none; }
+  .row-label { color: var(--muted); flex: 1; }
+  .row-val { font-weight: 700; color: var(--text); text-align: right; }
+  .row-val.teal { color: var(--teal); }
+  .row-val.purple { color: var(--purple); }
+  .row-val.orange { color: #ff9e6d; }
+  .note-box { background: rgba(255,255,255,0.03); border-left: 3px solid var(--teal); border-radius: 0 8px 8px 0; padding: 10px 14px; font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 10px; }
+  .note-box strong { color: var(--teal); }
+  .note-box.purple-note { border-color: var(--purple); }
+  .note-box.purple-note strong { color: var(--purple); }
+
+  /* HEMAT CARD */
+  .hemat-card { background: linear-gradient(135deg, rgba(0,212,170,0.1), rgba(168,85,247,0.08)); border: 1px solid rgba(0,212,170,0.3); border-radius: 24px; padding: 24px; margin-bottom: 16px; }
+  .hemat-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .hemat-icon { width: 42px; height: 42px; background: rgba(0,212,170,0.15); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .hemat-title { font-family: 'Clash Display', sans-serif; font-size: 13px; font-weight: 700; color: var(--teal); letter-spacing: 0.06em; }
+  .hemat-subtitle { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .hemat-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .hemat-col { background: rgba(0,0,0,0.25); border-radius: 14px; padding: 14px; text-align: center; }
+  .hemat-col-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .hemat-col-val { font-family: 'Clash Display', sans-serif; font-size: 16px; font-weight: 700; }
+  .hemat-col-val.teal { color: var(--teal); }
+  .hemat-col-val.muted { color: var(--muted); }
+  .hemat-result { background: rgba(0,212,170,0.08); border: 1px solid rgba(0,212,170,0.25); border-radius: 14px; padding: 14px 16px; text-align: center; }
+  .hemat-result-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .hemat-result-val { font-family: 'Clash Display', sans-serif; font-size: clamp(18px,5vw,28px); font-weight: 700; color: var(--teal); margin-bottom: 4px; }
+  .hemat-result-sub { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .hemat-result-sub strong { color: var(--purple); }
+
+  .btn-wa { width: 100%; padding: 16px; background: linear-gradient(135deg, #25D366, #128C7E); border: none; border-radius: 16px; color: #fff; font-family: 'Clash Display', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.03em; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 30px rgba(37,211,102,0.3); margin-bottom: 10px; }
+  .btn-wa:hover { transform: translateY(-2px); box-shadow: 0 8px 40px rgba(37,211,102,0.45); }
+
+  .footer { text-align: center; padding: 28px 0 0; font-size: 11px; color: var(--muted); line-height: 2; border-top: 1px solid rgba(255,255,255,0.05); margin-top: 8px; }
+  .palz-credit { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--gold); font-family: 'Clash Display', sans-serif; letter-spacing: 0.12em; }
+
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp   { from { opacity: 0; transform: translateY(20px);  } to { opacity: 1; transform: translateY(0); } }
+
+  @media (max-width: 400px) {
+    .input-grid, .stats-grid, .hemat-compare { grid-template-columns: 1fr; }
+    .input-group.full, .range-group { grid-column: 1; }
+    .kenaikan-pill { min-width: 110px; }
+    .jenjang-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-badge">Kalkulator Masa Depan</div>
+    <h1>Berapa Biaya<br>Sekolah Anakmu?</h1>
+    <p>Hitung estimasi biaya pendidikan dari TK hingga kuliah berdasarkan inflasi dan tahun masuk sekolah</p>
+    <div class="created-by">✦ &nbsp;created by <strong>PALZ</strong>&nbsp; ✦</div>
+  </div>
+
+  <div class="jenjang-wrap">
+    <div class="jenjang-title">Pilih Jenjang Pendidikan</div>
+    <div class="jenjang-grid">
+      <button class="jenjang-btn" onclick="selectJenjang('tk')" id="btn-tk">
+        <span class="j-icon">🧒</span><span class="j-label">TK</span><span class="j-years">2 thn</span>
+      </button>
+      <button class="jenjang-btn" onclick="selectJenjang('sd')" id="btn-sd">
+        <span class="j-icon">🎒</span><span class="j-label">SD</span><span class="j-years">6 thn</span>
+      </button>
+      <button class="jenjang-btn" onclick="selectJenjang('smp')" id="btn-smp">
+        <span class="j-icon">📐</span><span class="j-label">SMP</span><span class="j-years">3 thn</span>
+      </button>
+      <button class="jenjang-btn" onclick="selectJenjang('sma')" id="btn-sma">
+        <span class="j-icon">🎓</span><span class="j-label">SMA</span><span class="j-years">3 thn</span>
+      </button>
+      <button class="jenjang-btn active" onclick="selectJenjang('kuliah')" id="btn-kuliah">
+        <span class="j-icon">🏛️</span><span class="j-label">Kuliah</span><span class="j-years">4 thn</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="ref-banner">
+    <div class="ref-icon">📊</div>
+    <div class="ref-text" id="refText">Loading...</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Data Anak & Pendidikan</div>
+    <div class="input-grid">
+
+      <div class="input-group">
+        <label>Berapa tahun lagi masuk sekolah?</label>
+        <div class="input-wrap">
+          <input type="number" id="yearsUntil" value="13" min="1" max="30" class="has-suffix" oninput="updateDurasi()">
+          <span class="input-suffix">thn lagi</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>Usia Anak Sekarang <span style="color:rgba(255,255,255,0.2)">(opsional)</span></label>
+        <div class="input-wrap">
+          <input type="number" id="childAge" value="5" min="0" max="17" class="has-suffix" oninput="updateFromAge()">
+          <span class="input-suffix">thn</span>
+        </div>
+      </div>
+
+      <div class="input-group full">
+        <div class="duration-info">
+          ⏱&nbsp; Menabung selama <strong id="durasiTahunText">13 tahun</strong>&nbsp;(<strong id="durasiMonthText">156 bulan</strong>) — masuk sekolah tahun <strong id="targetTahunText">2039</strong>
+        </div>
+      </div>
+
+      <div class="input-group full">
+        <label id="labelBiaya">Biaya Kuliah Saat Ini (total 4 tahun)</label>
+        <div class="input-wrap">
+          <span class="input-prefix">Rp</span>
+          <input type="number" id="currentCost" value="180000000" min="0" class="has-prefix" oninput="formatDisplay()">
+        </div>
+        <div class="display-format" id="displayCurrent">Rp 180.000.000</div>
+      </div>
+
+      <div class="range-group">
+        <div class="range-header">
+          <div class="range-label-wrap">
+            <label>Inflasi Pendidikan per Tahun</label>
+            <span class="label-hint" id="inflationHint">💡 Rekomendasi: 8%–10% untuk sekolah swasta</span>
+          </div>
+          <div class="range-value" id="inflationDisplay">8.0%</div>
+        </div>
+        <input type="range" id="inflation" min="1" max="12" step="0.1" value="8" oninput="updateInflation(this.value)">
+        <div class="range-labels">
+          <span>1% rendah</span>
+          <span class="range-safe">✅ realistis: 8–10%</span>
+          <span>12% tinggi</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Konversi Kurs USD</div>
+    <div class="input-grid">
+      <div class="input-group">
+        <label>Kurs USD sekarang (Rp per $1)</label>
+        <div class="input-wrap">
+          <span class="input-prefix" style="font-size:11px;left:10px">Rp/$</span>
+          <input type="number" id="currentRate" value="16000" min="1000" style="padding-left:42px">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Depresiasi Rupiah per Tahun</label>
+        <div class="input-wrap">
+          <input type="number" id="rateDepreciation" value="2.5" min="0" max="15" step="0.1" class="has-suffix">
+          <span class="input-suffix">%/thn</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calculate()" id="btnCalc">🔮 Hitung Biaya Kuliah Masa Depan</button>
+
+  <!-- RESULTS -->
+  <div class="results" id="results">
+
+    <div class="results-header">
+      <div class="result-jenjang-badge" id="resultJenjangBadge">🏛️ Kuliah</div>
+      <h2>Hasil Estimasi</h2>
+      <p id="resultYear">—</p>
+    </div>
+
+    <div class="result-main">
+      <div class="result-label" id="resultLabel">Estimasi Total Biaya Kuliah</div>
+      <div class="result-amount" id="mainAmount">Rp 0</div>
+      <div class="kenaikan-detail">
+        <div class="kenaikan-pill">
+          <span class="pill-label">Biaya Sekarang</span>
+          <span class="pill-val-rp" id="pillNow">Rp 0</span>
+          <span class="pill-val-usd" id="pillNowUsd">≈ USD 0</span>
+        </div>
+        <div class="kenaikan-arrow">→</div>
+        <div class="kenaikan-pill future">
+          <span class="pill-label">Biaya Masa Depan</span>
+          <span class="pill-val-rp" id="pillFuture">Rp 0</span>
+          <span class="pill-val-usd" id="pillFutureUsd">≈ USD 0</span>
+          <span class="pill-pct" id="pillPct">naik +0%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Kenaikan Nominal (Rp)</div>
+        <div class="stat-value teal" id="statDiffRp">Rp 0</div>
+        <div class="stat-pct" id="statDiffRpPct">+0%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Kenaikan Nominal (USD)</div>
+        <div class="stat-value purple" id="statDiffUsd">USD 0</div>
+        <div class="stat-pct" id="statDiffUsdPct">+0%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" id="statYearLabel">Tahun Mulai Sekolah</div>
+        <div class="stat-value" id="statYear">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Estimasi Kurs saat Itu</div>
+        <div class="stat-value orange" id="statRate" style="font-size:14px">Rp 0</div>
+      </div>
+    </div>
+
+    <div class="timeline-card">
+      <div class="timeline-title" id="timelineTitle">📈 Proyeksi Kenaikan Biaya</div>
+      <div class="timeline-bar" id="timelineBar"></div>
+      <div class="bar-labels" id="timelineLabels"></div>
+    </div>
+
+    <div class="saving-card">
+
+      <div class="saving-section-title teal">🏦 Menabung Rupiah — Deposito 2,5%/thn</div>
+      <div class="saving-section-sub">Setoran bulanan dengan bunga deposito 2,5%/tahun (compound monthly). Jumlah setoran sudah memperhitungkan efek bunga.</div>
+      <div class="saving-row">
+        <span class="row-label">Target total biaya</span>
+        <span class="row-val teal" id="savTarget">Rp 0</span>
+      </div>
+      <div class="saving-row">
+        <span class="row-label">Sisa waktu menabung</span>
+        <span class="row-val" id="savYears">0 tahun</span>
+      </div>
+      <div class="saving-row">
+        <span class="row-label">Perlu menabung per bulan</span>
+        <span class="row-val teal" id="savMonthly">Rp 0/bln</span>
+      </div>
+      <div class="saving-row">
+        <span class="row-label">Total disetor selama periode</span>
+        <span class="row-val" id="savTotalRp">Rp 0</span>
+      </div>
+      <div class="note-box">
+        ⚠️ <strong>Perhatian:</strong> Inflasi pendidikan 8–10%/thn jauh lebih tinggi dari bunga deposito 2,5%. Deposito cocok sebagai <strong>dana aman & liquid</strong>, bukan satu-satunya andalan jangka panjang.
+      </div>
+
+      <hr class="saving-divider">
+
+      <div class="saving-section-title purple">🌍 Menabung Dollar Manulife — 1,4%/thn</div>
+      <div class="saving-section-sub">Investasi dalam USD dengan imbal hasil 1,4%/thn. Keuntungan ganda: bunga + <strong>apresiasi USD terhadap Rupiah</strong> selama periode menabung.</div>
+      <div class="saving-row">
+        <span class="row-label">Target total biaya</span>
+        <span class="row-val purple" id="savManuTargetRp">Rp 0</span>
+      </div>
+      <div class="saving-row">
+        <span class="row-label">Konversi ke USD di tahun tersebut</span>
+        <span class="row-val purple" id="savManuTargetUsd">USD 0</span>
+      </div>
+      <div class="saving-row">
+        <span class="row-label">Perlu menabung per bulan (USD)</span>
+        <span class="row-val purple" id="savManuMonthlyUsd">USD 0/bln</span>
+      </div>
+      <div class="saving-row">
+        <span class="row-label">Setara Rupiah sekarang</span>
+        <span class="row-val teal" id="savManuMonthlyRp">Rp 0/bln</span>
+      </div>
+      <div class="saving-row">
+        <span class="row-label">Total disetor selama periode</span>
+        <span class="row-val" id="savTotalUsdRp">Rp 0</span>
+      </div>
+      <div class="note-box purple-note">
+        💡 <strong>Keuntungan Double:</strong> Meski bunga dollar hanya 1,4%/thn, nilai aset USD-mu dalam Rupiah otomatis naik seiring melemahnya Rupiah. Semakin panjang horizon, semakin besar gain dari depresiasi mata uang!
+      </div>
+
+    </div>
+
+    <!-- HEMAT CARD -->
+    <div class="hemat-card">
+      <div class="hemat-header">
+        <div class="hemat-icon">💡</div>
+        <div>
+          <div class="hemat-title">Efisiensi: Dollar vs Rupiah</div>
+          <div class="hemat-subtitle">Perbandingan total uang yang dikeluarkan selama periode menabung</div>
+        </div>
+      </div>
+      <div class="hemat-compare">
+        <div class="hemat-col">
+          <div class="hemat-col-label">🏦 Total Setor (Rupiah)</div>
+          <div class="hemat-col-val muted" id="hematTotalRp">Rp 0</div>
+        </div>
+        <div class="hemat-col">
+          <div class="hemat-col-label">🌍 Total Setor (Dollar)</div>
+          <div class="hemat-col-val teal" id="hematTotalUsd">Rp 0</div>
+        </div>
+      </div>
+      <div class="hemat-result">
+        <div class="hemat-result-label">Dengan Dollar, kamu hemat</div>
+        <div class="hemat-result-val" id="hematAmount">Rp 0</div>
+        <div class="hemat-result-sub" id="hematSub">—</div>
+      </div>
+    </div>
+
+    <button class="btn-wa" onclick="sendToWA()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      Konsultasi via WhatsApp dengan Palz
+    </button>
+
+  </div>
+
+  <div class="footer">
+    Estimasi berdasarkan model inflasi pendidikan historis Indonesia.<br>
+    Hasil kalkulasi adalah perkiraan, bukan jaminan finansial.<br><br>
+    <span class="palz-credit">✦ &nbsp; Created by PALZ &nbsp; ✦</span>
+  </div>
+
+</div>
+
+<script>
+const JENJANG = {
+  tk:     { label:'TK',     icon:'🧒', duration:2,  defaultCost:50000000,   defaultInflation:9,
+    refText:'Biaya TK swasta rata-rata <strong>Rp 20–30 juta/tahun</strong> (total 2 tahun). Inflasi TK swasta <span class="ref-inflasi">8%–10%/tahun</span>.', ageStart:5 },
+  sd:     { label:'SD',     icon:'🎒', duration:6,  defaultCost:180000000,  defaultInflation:9,
+    refText:'Biaya SD swasta rata-rata <strong>Rp 20–50 juta/tahun</strong> (total 6 tahun). Inflasi SD swasta <span class="ref-inflasi">8%–10%/tahun</span>.', ageStart:7 },
+  smp:    { label:'SMP',    icon:'📐', duration:3,  defaultCost:135000000,  defaultInflation:9,
+    refText:'Biaya SMP swasta rata-rata <strong>Rp 30–60 juta/tahun</strong> (total 3 tahun). Inflasi SMP swasta <span class="ref-inflasi">8%–10%/tahun</span>.', ageStart:13 },
+  sma:    { label:'SMA',    icon:'🎓', duration:3,  defaultCost:135000000,  defaultInflation:9,
+    refText:'Biaya SMA swasta rata-rata <strong>Rp 30–60 juta/tahun</strong> (total 3 tahun). Inflasi SMA swasta <span class="ref-inflasi">8%–10%/tahun</span>.', ageStart:16 },
+  kuliah: { label:'Kuliah', icon:'🏛️', duration:4,  defaultCost:180000000,  defaultInflation:8,
+    refText:'Biaya kuliah 2003 = <strong>Rp 80 juta</strong> → 2026 = <strong>Rp 180 juta</strong>. Setara <span class="ref-inflasi">±3,4%/thn</span> selama 23 tahun. Gunakan <span class="ref-inflasi">8%</span> untuk estimasi konservatif.', ageStart:18 },
+};
+
+let activeJenjang = 'kuliah';
+
+function selectJenjang(key) {
+  Object.keys(JENJANG).forEach(k => document.getElementById('btn-'+k).classList.remove('active'));
+  document.getElementById('btn-'+key).classList.add('active');
+  activeJenjang = key;
+  const j = JENJANG[key];
+
+  document.getElementById('refText').innerHTML = '<strong>Data Referensi:</strong> ' + j.refText;
+  document.getElementById('currentCost').value = j.defaultCost;
+  formatDisplay();
+  document.getElementById('inflation').value = j.defaultInflation;
+  updateInflation(j.defaultInflation);
+
+  const labelMap = {tk:'Biaya TK Saat Ini (total 2 tahun)',sd:'Biaya SD Saat Ini (total 6 tahun)',smp:'Biaya SMP Saat Ini (total 3 tahun)',sma:'Biaya SMA Saat Ini (total 3 tahun)',kuliah:'Biaya Kuliah Saat Ini (total 4 tahun)'};
+  document.getElementById('labelBiaya').textContent = labelMap[key];
+  document.getElementById('btnCalc').textContent = '🔮 Hitung Biaya ' + j.label + ' Masa Depan';
+  updateFromAge();
+}
+
+function fmt(n) {
+  const abs = Math.abs(n), sign = n < 0 ? '-' : '';
+  if (abs >= 1e12) return sign+'Rp '+(abs/1e12).toFixed(2)+' T';
+  if (abs >= 1e9)  return sign+'Rp '+(abs/1e9).toFixed(2)+' M';
+  if (abs >= 1e6)  return sign+'Rp '+(abs/1e6).toFixed(1)+' jt';
+  return sign+'Rp '+Math.round(abs).toLocaleString('id-ID');
+}
+function fmtFull(n) { return 'Rp '+Math.round(n).toLocaleString('id-ID'); }
+function fmtUsd(n)  { return 'USD '+Math.round(n).toLocaleString('en-US'); }
+function pmt(rate, nper, fv) {
+  if (rate === 0) return fv / nper;
+  return fv * rate / (Math.pow(1+rate,nper)-1);
+}
+
+function updateFromAge() {
+  const age = parseInt(document.getElementById('childAge').value) || 0;
+  const j = JENJANG[activeJenjang];
+  document.getElementById('yearsUntil').value = Math.max(1, j.ageStart - age);
+  updateDurasi();
+}
+
+function updateDurasi() {
+  const y = Math.max(1, parseInt(document.getElementById('yearsUntil').value) || 1);
+  document.getElementById('durasiTahunText').textContent = y + ' tahun';
+  document.getElementById('durasiMonthText').textContent = (y*12) + ' bulan';
+  document.getElementById('targetTahunText').textContent = String(2026 + y);
+}
+
+function updateInflation(val) {
+  const v = parseFloat(val);
+  const el = document.getElementById('inflationDisplay');
+  el.textContent = v.toFixed(1) + '%';
+  if (v >= 8 && v <= 10) { el.style.color='var(--teal)'; el.style.background='rgba(0,212,170,0.12)'; }
+  else if (v < 8)        { el.style.color='var(--gold)'; el.style.background='rgba(245,200,66,0.12)'; }
+  else                   { el.style.color='#ff9e6d';     el.style.background='rgba(255,158,109,0.12)'; }
+  const p8  = ((8-1)/11)*100, p10 = ((10-1)/11)*100;
+  document.getElementById('inflation').style.background =
+    `linear-gradient(to right,rgba(245,200,66,0.4) 0%,rgba(245,200,66,0.4) ${p8}%,rgba(0,212,170,0.5) ${p8}%,rgba(0,212,170,0.5) ${p10}%,rgba(255,158,109,0.3) ${p10}%,rgba(255,158,109,0.3) 100%)`;
+}
+
+function formatDisplay() {
+  const v = parseInt(document.getElementById('currentCost').value) || 0;
+  document.getElementById('displayCurrent').textContent = fmtFull(v);
+}
+
+function calculate() {
+  const yearsUntil  = Math.max(1, parseInt(document.getElementById('yearsUntil').value) || 13);
+  const targetYear  = 2026 + yearsUntil;
+  const currentCost = parseFloat(document.getElementById('currentCost').value) || 180000000;
+  const inflation   = parseFloat(document.getElementById('inflation').value) / 100;
+  const currentRate = parseFloat(document.getElementById('currentRate').value) || 16000;
+  const rateDeprec  = parseFloat(document.getElementById('rateDepreciation').value) / 100;
+  const months      = yearsUntil * 12;
+  const j           = JENJANG[activeJenjang];
+
+  const futureCost  = currentCost * Math.pow(1+inflation, yearsUntil);
+  const diff        = futureCost - currentCost;
+  const pctIncRp    = ((futureCost/currentCost)-1)*100;
+
+  const futureRate  = currentRate * Math.pow(1+rateDeprec, yearsUntil);
+  const nowUsd      = currentCost / currentRate;
+  const futureUsd   = futureCost  / futureRate;
+  const diffUsd     = futureUsd   - nowUsd;
+  const pctIncUsd   = ((futureUsd/nowUsd)-1)*100;
+
+  // Deposito 2.5%
+  const rDepo           = 0.025/12;
+  const monthlyDeposito = pmt(rDepo, months, futureCost);
+  const totalSetor      = monthlyDeposito * months;
+
+  // Manulife 1.4%
+  const targetUsd      = futureCost / futureRate;
+  const rManu          = 0.014/12;
+  const monthlyManuUsd = pmt(rManu, months, targetUsd);
+  const monthlyManuRp  = monthlyManuUsd * currentRate;
+  const totalManuRp    = monthlyManuRp * months;
+
+  const hemat    = totalSetor - totalManuRp;
+  const hematPct = (hemat / totalSetor) * 100;
+
+  // Display
+  document.getElementById('resultJenjangBadge').textContent = j.icon+' '+j.label;
+  document.getElementById('resultYear').innerHTML = `Anak masuk <strong>${j.label}</strong> tahun <strong>${targetYear}</strong> — ${yearsUntil} tahun lagi`;
+  document.getElementById('resultLabel').textContent = 'Estimasi Total Biaya '+j.label;
+  document.getElementById('timelineTitle').textContent = '📈 Proyeksi Kenaikan Biaya '+j.label;
+  document.getElementById('statYearLabel').textContent = 'Tahun Mulai '+j.label;
+
+  document.getElementById('mainAmount').textContent    = fmtFull(futureCost);
+  document.getElementById('pillNow').textContent       = fmtFull(currentCost);
+  document.getElementById('pillNowUsd').textContent    = '≈ '+fmtUsd(nowUsd);
+  document.getElementById('pillFuture').textContent    = fmtFull(futureCost);
+  document.getElementById('pillFutureUsd').textContent = '≈ '+fmtUsd(futureUsd);
+  document.getElementById('pillPct').textContent       = 'naik +'+pctIncRp.toFixed(1)+'%';
+
+  document.getElementById('statDiffRp').textContent    = '+'+fmt(diff);
+  document.getElementById('statDiffRpPct').textContent = '+'+pctIncRp.toFixed(1)+'% dari biaya sekarang';
+  document.getElementById('statDiffUsd').textContent   = '+'+fmtUsd(diffUsd);
+  document.getElementById('statDiffUsdPct').textContent= '+'+pctIncUsd.toFixed(1)+'% dalam dolar';
+  document.getElementById('statYear').textContent      = String(targetYear);
+  document.getElementById('statRate').textContent      = 'Rp '+Math.round(futureRate).toLocaleString('id-ID')+' / $1';
+
+  document.getElementById('savTarget').textContent     = fmtFull(futureCost);
+  document.getElementById('savYears').textContent      = yearsUntil+' tahun ('+months+' bulan)';
+  document.getElementById('savMonthly').textContent    = fmtFull(monthlyDeposito)+'/bln';
+  document.getElementById('savTotalRp').textContent    = fmtFull(totalSetor);
+
+  document.getElementById('savManuTargetRp').textContent  = fmtFull(futureCost);
+  document.getElementById('savManuTargetUsd').textContent = 'USD '+Math.round(targetUsd).toLocaleString('en-US')+'  (kurs est. Rp '+Math.round(futureRate).toLocaleString('id-ID')+'/$1)';
+  document.getElementById('savManuMonthlyUsd').textContent= 'USD '+monthlyManuUsd.toFixed(2)+'/bln';
+  document.getElementById('savManuMonthlyRp').textContent = fmtFull(monthlyManuRp)+'/bln';
+  document.getElementById('savTotalUsdRp').textContent    = fmtFull(totalManuRp);
+
+  // Hemat card
+  document.getElementById('hematTotalRp').textContent  = fmtFull(totalSetor);
+  document.getElementById('hematTotalUsd').textContent = fmtFull(totalManuRp);
+
+  const hematEl = document.getElementById('hematAmount');
+  if (hemat > 0) {
+    hematEl.textContent = fmtFull(hemat);
+    hematEl.style.color = 'var(--teal)';
+    document.getElementById('hematSub').innerHTML =
+      `Hemat <strong>${hematPct.toFixed(1)}%</strong> karena USD terlindung dari depresiasi Rupiah selama ${yearsUntil} tahun.<br>Semakin panjang periode menabung, semakin besar keuntungannya.`;
+  } else {
+    hematEl.textContent = 'Hasil setara';
+    hematEl.style.color = 'var(--gold)';
+    document.getElementById('hematSub').innerHTML = `Pada horizon ${yearsUntil} tahun dengan asumsi ini, kedua opsi memberikan hasil yang serupa.`;
+  }
+
+  buildTimeline(currentCost, inflation, 2026, yearsUntil, targetYear);
+  document.getElementById('results').classList.add('visible');
+  setTimeout(() => document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'}), 100);
+}
+
+function buildTimeline(current, inflation, startYear, yearsUntil, targetYear) {
+  const bar = document.getElementById('timelineBar'), labels = document.getElementById('timelineLabels');
+  bar.innerHTML = ''; labels.innerHTML = '';
+  const points = [], step = Math.max(1, Math.floor(yearsUntil/6));
+  for (let y=0; y<=yearsUntil; y+=step) points.push({year:startYear+y, cost:current*Math.pow(1+inflation,y)});
+  if (points[points.length-1].year < targetYear) points.push({year:targetYear,cost:current*Math.pow(1+inflation,yearsUntil)});
+  const maxCost = Math.max(...points.map(p=>p.cost));
+  points.forEach((p,i)=>{
+    const d=document.createElement('div'); d.className='bar-item'+(i===0?' current':'');
+    d.style.height=(p.cost/maxCost*100)+'%'; d.title=p.year+': '+fmtFull(p.cost); bar.appendChild(d);
+    const l=document.createElement('span'); l.textContent=String(p.year).slice(2); labels.appendChild(l);
+  });
+}
+
+function sendToWA() {
+  const j=JENJANG[activeJenjang];
+  const year=document.getElementById('statYear').textContent;
+  const amount=document.getElementById('mainAmount').textContent;
+  const deposito=document.getElementById('savMonthly').textContent;
+  const totalRp=document.getElementById('savTotalRp').textContent;
+  const manuUsd=document.getElementById('savManuMonthlyUsd').textContent;
+  const manuRp=document.getElementById('savManuMonthlyRp').textContent;
+  const totalUsd=document.getElementById('savTotalUsdRp').textContent;
+  const hemat=document.getElementById('hematAmount').textContent;
+  const msg=`📚 *SIMULASI BIAYA ${j.label.toUpperCase()} MASA DEPAN*\n_by Palz_\n\n📅 Tahun masuk ${j.label}: *${year}*\n💰 Estimasi biaya: *${amount}*\n\n📌 *Opsi Menabung:*\n🏦 Deposito Rupiah (2,5%): ${deposito} | Total: ${totalRp}\n🌍 Dollar Manulife (1,4%): ${manuUsd} ≈ ${manuRp} | Total: ${totalUsd}\n\n💡 *Hemat pakai Dollar: ${hemat}*\n\nHalo Palz, saya sudah coba simulator biaya ${j.label.toLowerCase()} dan ingin konsultasi lebih lanjut 🙏`;
+  window.open('https://api.whatsapp.com/send/?phone=6282210226272&text='+encodeURIComponent(msg)+'&type=phone_number&app_absent=0','_blank');
+}
+
+// Init
+selectJenjang('kuliah');
+</script>
+</body>
+</html>
